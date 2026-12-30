@@ -210,6 +210,8 @@
   .pay-list .by .jr{background:var(--lime);color:var(--ink)}
   .pay-list .by .mr{background:var(--ink);color:#fff}
   .pay-open{margin-top:10px;border:1px dashed var(--mute);border-radius:22px;padding:16px 20px;font-size:13px;line-height:1.6;color:var(--ink)}
+  .pay-list .am small,.pay-head b small{display:block;font-size:11px;font-weight:400;color:var(--mute);margin-top:3px;text-align:right;letter-spacing:0}
+  .pay-rate{font-size:11px;color:var(--mute);line-height:1.6;margin-top:12px;padding:0 20px}
   .pay-open:empty{display:none}
   .card .foot{display:flex;justify-content:space-between;align-items:center;margin-top:22px}
   .card .icon{width:40px;height:40px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-size:18px}
@@ -306,6 +308,7 @@
     <ul class="pay-list" id="payRows"></ul>
   </div>
   <div class="pay-open" id="payNote"></div>
+  <p class="pay-rate">Umgerechnet zum Kurs vom 30. Dezember 2026: 1 Euro = 1,06 USD. Beträge gerundet.</p>
 </section>
 
 <footer><span>Familie Urschler · Costa Rica 26/27</span><span>Hotelfotos © die Hotels</span></footer>
@@ -475,22 +478,23 @@ function stats(){
   document.getElementById("rows").innerHTML = LEGS.filter(l=>shares(l).tot>0).map(l=>{ const x=shares(l); return `<tr><td><span class="tn">${l.hotel?l.hotel.name:l.title}</span><span class="td">${l.from} bis ${l.to}</span></td><td>${fmt(x.stay)}</td><td>${fmt(x.food)}</td><td><b>${fmt(x.tot-x.extra)}</b></td></tr>${l.extra?`<tr><td><span class="tn">${l.extra.name}</span><span class="td">${l.extra.detail}, bezahlt von ${l.extra.paidBy}</span></td><td>·</td><td>·</td><td><b>${fmt(x.extra)}</b></td></tr>`:""}`; }).join("");
   document.getElementById("rowsFoot").innerHTML = `<tr><td>Gesamt</td><td>${fmt(stay)}</td><td>${fmt(food)}</td><td><b>${fmt(total)}</b></td></tr><tr class="half"><td>Pro Familie</td><td>${fmt(stay/2)}</td><td>${fmt(food/2)}</td><td><b>${fmt(total/2)}</b></td></tr>`;
   let pj=0,pm=0,anyRest=false; const open=[];
-  const prow=(pic,n,d,a,b,rest)=>`<li>${pic}<div><span class="tn">${n}</span><span class="td">${d}</span></div><span class="am">${fmt(a+b)}${rest?" +":""}</span><div class="by">${a?`<span class="jr">Josef &amp; Renate${b||rest?" "+fmt(a):""}</span>`:""}${b||rest?`<span class="mr">Matt &amp; Rhina${rest?" Rest":a?" "+fmt(b):""}</span>`:""}</div></li>`;
+  const RATE=1.06, eur=n=>n?(n/RATE).toLocaleString("de-AT",{maximumFractionDigits:0}):"0";
+  const prow=(pic,n,d,a,b,rest)=>`<li>${pic}<div><span class="tn">${n}</span><span class="td">${d}</span></div><span class="am">${eur(a+b)} €${rest?" +":""}<small>${fmt(a+b)} USD</small></span><div class="by">${a?`<span class="jr">Josef &amp; Renate${b||rest?" "+eur(a)+" €":""}</span>`:""}${b||rest?`<span class="mr">Matt &amp; Rhina${rest?" Rest":a?" "+eur(b)+" €":""}</span>`:""}</div></li>`;
   document.getElementById("payRows").innerHTML = LEGS.map(l=>{ let h=""; const q=paidParts(l), pr=num(get(l.id).price), nm=l.hotel?l.hotel.name:l.title;
     pj+=q.jr; pm+=q.mr; if(q.rest) anyRest=true;
     const left=l.splitJR?0:pr-q.jr-q.mr;
-    if(l.trackable && left>0) open.push(`${nm}, ${money(left)}`);
+    if(l.trackable && left>0) open.push(`${nm}, rund ${eur(left)} € (${money(left)}), zahlbar bei der Ankunft`);
     const pic=`<img class="th" src="${l.img}" alt="" loading="lazy" ${l.fallback?`onerror="this.onerror=null;this.src='${l.fallback}'"`:""}>`;
-    if(q.jr||q.mr) h+=prow(pic, nm, `${l.from} bis ${l.to}, `+(l.splitJR?"5.000 EUR zum Kurs 1,06":left>0?"erste Hälfte":"ganz bezahlt"), q.jr, q.mr, q.rest);
+    if(q.jr||q.mr) h+=prow(pic, nm, `${l.from} bis ${l.to}, `+(left>0?"erste Hälfte":"ganz bezahlt"), q.jr, q.mr, q.rest);
     if(l.extra){ const jrp=l.extra.paidBy==="Josef & Renate", am=l.extra.amount; if(jrp) pj+=am; else pm+=am; h+=prow('<span class="th" aria-hidden="true">🥂</span>',l.extra.name,l.extra.detail,jrp?am:0,jrp?0:am,false); }
     return h; }).join("");
   const pt=pj+pm, pct=pt?Math.round(pj/pt*100):0;
-  document.getElementById("payJR").textContent = fmt(pj);
-  document.getElementById("payMR").textContent = fmt(pm)+(anyRest?" +":"");
-  document.getElementById("payJRp").textContent = `USD, ${pct} %`;
-  document.getElementById("payMRp").textContent = `USD, ${pt?100-pct:0} %`;
+  document.getElementById("payJR").textContent = eur(pj)+" €";
+  document.getElementById("payMR").textContent = eur(pm)+" €"+(anyRest?" +":"");
+  document.getElementById("payJRp").textContent = `${fmt(pj)} USD, ${pct} %`;
+  document.getElementById("payMRp").textContent = `${fmt(pm)} USD, ${pt?100-pct:0} %`;
   document.getElementById("payBar").style.width = pct+"%";
-  document.getElementById("payTotal").textContent = money(pt);
+  document.getElementById("payTotal").innerHTML = `${eur(pt)} €<small>${money(pt)}</small>`;
   document.getElementById("payNote").innerHTML = (open.length?`<b>Noch offen</b><br>${open.join("<br>")}`:"")+(anyRest?`${open.length?"<br>":""}Beim JW Marriott fehlt noch der Gesamtpreis.`:"");
 }
 
