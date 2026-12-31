@@ -211,6 +211,33 @@
   .pay-list .by .mr{background:var(--ink);color:#fff}
   .pay-open{margin-top:10px;border:1px dashed var(--mute);border-radius:22px;padding:16px 20px;font-size:13px;line-height:1.6;color:var(--ink)}
   .pay-list .am small,.pay-head b small{display:block;font-size:11px;font-weight:400;color:var(--mute);margin-top:3px;text-align:right;letter-spacing:0}
+  .cost-list li{grid-template-columns:1fr auto}
+  .cost-list .by{grid-column:1/-1;align-items:center}
+  .cost-list .ed{margin-left:auto;font-size:12px;font-weight:600;padding:10px 14px;border:1px solid var(--line);border-radius:999px}
+  .cost-list .empty{display:block;color:var(--mute);font-size:13px;line-height:1.6;padding:18px 0}
+  .cost-list .tn,.cost-list .td{overflow-wrap:anywhere}
+  .cost-add{width:100%;margin-top:10px}
+  dialog{width:min(100%,480px);max-width:none;max-height:92dvh;margin:auto auto 0;border:0;border-radius:24px 24px 0 0;background:var(--bg);color:var(--ink);padding:0;overflow-y:auto;overscroll-behavior:contain}
+  dialog::backdrop{background:rgba(31,45,33,.55)}
+  @media(min-width:600px){dialog{margin:auto;border-radius:24px}}
+  dialog form{display:grid;gap:14px;padding:20px 20px calc(24px + env(safe-area-inset-bottom))}
+  .dlg-h{display:flex;justify-content:space-between;align-items:center}
+  .dlg-h h3{font-size:22px;font-weight:500;letter-spacing:-.02em}
+  .dlg-x{width:44px;height:44px;border-radius:50%;background:#fff;font-size:22px;line-height:1}
+  dialog form label,dialog legend{font-size:12px;font-weight:600;min-width:0}
+  dialog fieldset{border:0;min-width:0}
+  dialog input:not([type=radio]),dialog select{display:block;width:100%;min-width:0;height:48px;margin-top:6px;border:1px solid var(--line);border-radius:14px;background:#fff;color:var(--ink);font:400 16px Inter,system-ui,sans-serif;padding:0 14px;-webkit-appearance:none;appearance:none}
+  dialog .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .seg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+  .seg label{position:relative}
+  .seg input{position:absolute;opacity:0}
+  .seg span{display:grid;place-items:center;height:48px;border-radius:14px;border:1px solid var(--line);background:#fff;font-size:14px;cursor:pointer}
+  .seg input:checked+span{background:var(--ink);border-color:var(--ink);color:#fff}
+  .seg input:focus-visible+span,dialog input:focus-visible,dialog select:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+  .dlg-err{color:#9A3412;font-size:13px;line-height:1.5}
+  .dlg-err:empty{display:none}
+  .dlg-del{background:transparent;color:#9A3412;border:1px solid #D9B8A8}
+  .btn:disabled{opacity:.5}
   .pay-rate{font-size:11px;color:var(--mute);line-height:1.6;margin-top:12px;padding:0 20px}
   .pay-open:empty{display:none}
   .card .foot{display:flex;justify-content:space-between;align-items:center;margin-top:22px}
@@ -248,7 +275,7 @@
         <li><b>10 Stationen</b><span>Berge, Stadt, Strand</span></li>
         <li><b>5 Reisende</b><span>2 Familien</span></li>
       </ul>
-      <div class="hero-cta"><a class="btn lime" href="#stays">Zu den Stationen</a><a class="btn glass" href="#budget">Budget</a></div>
+      <div class="hero-cta"><a class="btn lime" href="#stays">Zu den Stationen</a><a class="btn glass" href="#budget">Budget</a><button type="button" class="btn glass" data-add-cost>+ Kosten eintragen</button></div>
     </div>
   </div>
   <div class="meter">
@@ -308,11 +335,38 @@
     <ul class="pay-list" id="payRows"></ul>
   </div>
   <div class="pay-open" id="payNote"></div>
-  <p class="pay-rate">Umgerechnet zum Kurs vom 30. Dezember 2026: 1 Euro = 1,06 USD. Beträge gerundet.</p>
+  <p class="pay-rate">Umgerechnet zum Kurs vom 30. Dezember 2026: 1 Euro = 1,06 USD, 1 USD = 445 Colones. Beträge gerundet.</p>
+</section>
+
+<section id="kosten">
+  <div class="eyebrow">Gemeinsame Liste</div>
+  <h2 class="big">Weitere Kosten</h2>
+  <p class="lead">Tanken, Essen, Eintritte: Jeder kann hier Kosten eintragen, alle sehen dieselbe Liste. Die Beträge zählen oben bei „Wer hat was bezahlt“ mit.</p>
+  <div class="card pay-card" style="margin-top:22px">
+    <div class="pay-head"><span id="costCount">Lädt …</span><b id="costTotal"></b></div>
+    <ul class="pay-list cost-list" id="costRows"></ul>
+  </div>
+  <button type="button" class="btn cost-add" data-add-cost>+ Kosten eintragen</button>
 </section>
 
 <footer><span>Familie Urschler · Costa Rica 26/27</span><span>Hotelfotos © die Hotels</span></footer>
 </main>
+<dialog id="costDlg" aria-labelledby="costDlgT">
+  <form id="costForm">
+    <div class="dlg-h"><h3 id="costDlgT">Kosten eintragen</h3><button type="button" class="dlg-x" id="costClose" aria-label="Schließen">×</button></div>
+    <label>Wofür?<input name="title" required maxlength="80" placeholder="z. B. Tanken in Liberia" autocomplete="off"></label>
+    <div class="two"><label>Betrag<input name="amount" required inputmode="decimal" placeholder="0" autocomplete="off"></label>
+    <label>Währung<select name="currency"><option value="USD">USD ($)</option><option value="CRC">Colones (₡)</option><option value="EUR">Euro (€)</option></select></label></div>
+    <fieldset><legend>Bezahlt von</legend><div class="seg"><label><input type="radio" name="paid_by" value="jr" required><span>Josef &amp; Renate</span></label><label><input type="radio" name="paid_by" value="mr"><span>Matt &amp; Rhina</span></label></div></fieldset>
+    <div class="two"><label>Datum<input name="spent_on" type="date" required></label>
+    <label>Eingetragen von<input name="added_by" required maxlength="40" placeholder="Dein Name" autocomplete="given-name"></label></div>
+    <label>Notiz (optional)<input name="note" maxlength="200" autocomplete="off"></label>
+    <label id="codeWrap">Familiencode<input name="code" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="nur beim ersten Mal nötig"></label>
+    <p class="dlg-err" id="costErr" role="alert"></p>
+    <button class="btn" id="costSave">Speichern</button>
+    <button type="button" class="btn dlg-del" id="costDel" hidden>Eintrag löschen</button>
+  </form>
+</dialog>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -348,6 +402,9 @@ const LEGS = [
     todo:[["Vor dem Flug","Online Check in öffnet 24 Stunden vorher","SJO ist ohne Verkehr 45 Minuten von San Pedro, unter der Woche 1,5 Stunden einplanen","Letzte Mitbringsel: Kaffee und Schokolade bei Britt im Terminal"],["Für Chloe","Kinderwagen bis zum Gate, Tablet laden, Snacks einpacken","SJO hat einen kleinen Spielbereich nach der Sicherheitskontrolle"]] }
 ];
 
+const RATE = 1.06, CRC = 445;
+let COSTS = [];
+const usd = c => { const n=Number(c.amount)||0; return c.currency==="EUR" ? n*RATE : c.currency==="CRC" ? n/CRC : n; };
 const KEY = "cr-trip-2026-v1";
 let state = {};
 try { state = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch(e) { state = {}; }
@@ -470,7 +527,7 @@ function stats(){
   document.getElementById("statNights").textContent = nights;
   document.getElementById("sumStay").textContent = money(stay);
   document.getElementById("sumFood").textContent = money(food);
-  document.getElementById("sumPaid").textContent = money(LEGS.reduce((a,l)=>a+paidParts(l).jr+paidParts(l).mr+(l.extra?l.extra.amount:0),0));
+  document.getElementById("sumPaid").textContent = money(LEGS.reduce((a,l)=>a+paidParts(l).jr+paidParts(l).mr+(l.extra?l.extra.amount:0),0)+COSTS.reduce((a,c)=>a+usd(c),0));
   document.getElementById("sumExtra").textContent = money(extra);
   document.getElementById("famJR").textContent = money(jr);
   document.getElementById("famUS").textContent = money(us);
@@ -478,7 +535,7 @@ function stats(){
   document.getElementById("rows").innerHTML = LEGS.filter(l=>shares(l).tot>0).map(l=>{ const x=shares(l); return `<tr><td><span class="tn">${l.hotel?l.hotel.name:l.title}</span><span class="td">${l.from} bis ${l.to}</span></td><td>${fmt(x.stay)}</td><td>${fmt(x.food)}</td><td><b>${fmt(x.tot-x.extra)}</b></td></tr>${l.extra?`<tr><td><span class="tn">${l.extra.name}</span><span class="td">${l.extra.detail}, bezahlt von ${l.extra.paidBy}</span></td><td>·</td><td>·</td><td><b>${fmt(x.extra)}</b></td></tr>`:""}`; }).join("");
   document.getElementById("rowsFoot").innerHTML = `<tr><td>Gesamt</td><td>${fmt(stay)}</td><td>${fmt(food)}</td><td><b>${fmt(total)}</b></td></tr><tr class="half"><td>Pro Familie</td><td>${fmt(stay/2)}</td><td>${fmt(food/2)}</td><td><b>${fmt(total/2)}</b></td></tr>`;
   let pj=0,pm=0,anyRest=false; const open=[];
-  const RATE=1.06, eur=n=>n?(n/RATE).toLocaleString("de-AT",{maximumFractionDigits:0}):"0";
+  const eur=n=>n?(n/RATE).toLocaleString("de-AT",{maximumFractionDigits:0}):"0";
   const prow=(pic,n,d,a,b,rest)=>`<li>${pic}<div><span class="tn">${n}</span><span class="td">${d}</span></div><span class="am">${eur(a+b)} €${rest?" +":""}<small>${fmt(a+b)} USD</small></span><div class="by">${a?`<span class="jr">Josef &amp; Renate${b||rest?" "+eur(a)+" €":""}</span>`:""}${b||rest?`<span class="mr">Matt &amp; Rhina${rest?" Rest":a?" "+eur(b)+" €":""}</span>`:""}</div></li>`;
   document.getElementById("payRows").innerHTML = LEGS.map(l=>{ let h=""; const q=paidParts(l), pr=num(get(l.id).price), nm=l.hotel?l.hotel.name:l.title;
     pj+=q.jr; pm+=q.mr; if(q.rest) anyRest=true;
@@ -488,6 +545,9 @@ function stats(){
     if(q.jr||q.mr) h+=prow(pic, nm, `${l.from} bis ${l.to}, `+(left>0?"erste Hälfte":"ganz bezahlt"), q.jr, q.mr, q.rest);
     if(l.extra){ const jrp=l.extra.paidBy==="Josef & Renate", am=l.extra.amount; if(jrp) pj+=am; else pm+=am; h+=prow('<span class="th" aria-hidden="true">🥂</span>',l.extra.name,l.extra.detail,jrp?am:0,jrp?0:am,false); }
     return h; }).join("");
+  COSTS.forEach(c=>{ if(c.paid_by==="jr") pj+=usd(c); else pm+=usd(c); });
+  const cj=COSTS.reduce((a,c)=>a+usd(c),0);
+  if(cj) document.getElementById("payRows").insertAdjacentHTML("beforeend", `<li><span class="th" aria-hidden="true">🧾</span><div><span class="tn">Weitere Kosten</span><span class="td">${COSTS.length===1?"1 Eintrag":COSTS.length+" Einträge"}, Liste weiter unten</span></div><span class="am">${eur(cj)} €<small>${fmt(cj)} USD</small></span></li>`);
   const pt=pj+pm, pct=pt?Math.round(pj/pt*100):0;
   document.getElementById("payJR").textContent = eur(pj)+" €";
   document.getElementById("payMR").textContent = eur(pm)+" €"+(anyRest?" +":"");
@@ -524,6 +584,86 @@ rb.addEventListener("click", () => {
 });
 
 render();
+
+/* ---- gemeinsame Kosten ---- */
+const DB="https://strmsyhkwsfqbwjabkzq.supabase.co/rest/v1/rpc/", DBKEY="sb_publishable_DHM0qYA1JnwUNX2lQZKj3A_K1ji7puA";
+const esc = v => String(v??"").replace(/[&<>"']/g, m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+const ls = { get:k=>{ try{ return localStorage.getItem(k)||""; }catch(e){ return ""; } }, set:(k,v)=>{ try{ localStorage.setItem(k,v); }catch(e){} } };
+const $ = id => document.getElementById(id);
+async function rpc(fn, body){
+  const r = await fetch(DB+fn, {method:"POST", headers:{apikey:DBKEY,"Content-Type":"application/json"}, body:JSON.stringify(body||{})});
+  const t = await r.text(); let d=null; try{ d=t?JSON.parse(t):null; }catch(e){}
+  if(!r.ok) throw new Error((d&&d.message)||"http "+r.status);
+  return d;
+}
+const dShort = d => { const [y,m,t]=d.split("-"); return `${+t}. ${["Jän","Feb","März","Apr","Mai","Juni","Juli","Aug","Sep","Okt","Nov","Dez"][m-1]}`; };
+const SYM = {USD:"USD",EUR:"€",CRC:"₡"};
+const amt = c => Number(c.amount).toLocaleString("de-AT",{maximumFractionDigits:2})+" "+SYM[c.currency];
+const eurTxt = n => (n/RATE).toLocaleString("de-AT",{maximumFractionDigits:0})+" €";
+function renderCosts(){
+  const sum=COSTS.reduce((a,c)=>a+usd(c),0);
+  $("costCount").textContent = COSTS.length===1?"1 Eintrag":COSTS.length+" Einträge";
+  $("costTotal").innerHTML = COSTS.length?`${eurTxt(sum)}<small>${money(sum)}</small>`:"";
+  $("costRows").innerHTML = COSTS.map(c=>`<li><div><span class="tn">${esc(c.title)}</span><span class="td">${dShort(c.spent_on)}, eingetragen von ${esc(c.added_by)}${c.note?`<br>${esc(c.note)}`:""}</span></div><span class="am">${amt(c)}${c.currency==="EUR"?"":`<small>${eurTxt(usd(c))}</small>`}</span><div class="by"><span class="${c.paid_by==="jr"?"jr":"mr"}">${c.paid_by==="jr"?"Josef &amp; Renate":"Matt &amp; Rhina"}</span><button type="button" class="ed" data-edit="${esc(c.id)}" aria-label="${esc(c.title)} bearbeiten oder löschen">Bearbeiten</button></div></li>`).join("") || '<li class="empty">Noch nichts eingetragen. Tippe auf „Kosten eintragen“, um zu starten.</li>';
+  stats();
+}
+async function loadCosts(){
+  try { COSTS = await rpc("trip_costs_list") || []; renderCosts(); return true; }
+  catch(e){ if(!COSTS.length){ $("costCount").textContent="Liste konnte nicht geladen werden"; $("costRows").innerHTML='<li class="empty">Bitte Internetverbindung prüfen und die Seite neu laden.</li>'; } return false; }
+}
+const dlg=$("costDlg"), form=$("costForm"); let editId=null, delArm=null;
+const today = () => { const d=new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
+function disarm(){ clearTimeout(delArm); delArm=null; $("costDel").textContent="Eintrag löschen"; }
+function openCost(c){
+  form.reset(); editId=c?c.id:null; const f=form.elements;
+  $("costDlgT").textContent = c?"Eintrag bearbeiten":"Kosten eintragen";
+  $("costErr").textContent=""; $("costDel").hidden=!c; disarm(); busy(false);
+  f.spent_on.value = c?c.spent_on:today();
+  f.added_by.value = c?c.added_by:ls.get("cr-name");
+  if(c){ f.title.value=c.title; f.amount.value=String(c.amount).replace(".",","); f.currency.value=c.currency; f.paid_by.value=c.paid_by; f.note.value=c.note; }
+  const code=ls.get("cr-code"); f.code.value=code; $("codeWrap").hidden=!!code;
+  dlg.showModal();
+}
+function busy(b){ $("costSave").disabled=b; $("costDel").disabled=b; $("costSave").textContent=b?"Moment …":"Speichern"; }
+function parseAmount(v){
+  v=v.replace(/[\s₡$€]/g,"");
+  const lc=v.lastIndexOf(","), lp=v.lastIndexOf(".");
+  if(lc>-1&&lp>-1) v = lc>lp ? v.replace(/\./g,"").replace(",",".") : v.replace(/,/g,"");
+  else if(/^\d{1,3}([.,]\d{3})+$/.test(v)) v=v.replace(/[.,]/g,"");
+  else v=v.replace(",",".");
+  return /^\d+(\.\d+)?$/.test(v) ? Math.round(parseFloat(v)*100)/100 : NaN;
+}
+function fail(e){
+  const m=String(e.message);
+  if(m.includes("wrong_code")){ ls.set("cr-code",""); $("codeWrap").hidden=false; form.elements.code.value=""; form.elements.code.focus(); $("costErr").textContent="Der Familiencode stimmt nicht. Bitte noch einmal eingeben."; }
+  else if(m.includes("not_found")) $("costErr").textContent="Dieser Eintrag wurde inzwischen gelöscht.";
+  else $("costErr").textContent="Das hat nicht geklappt. Bitte Verbindung prüfen und noch einmal versuchen.";
+}
+async function send(fn, body, msg){
+  const code=form.elements.code.value.trim();
+  if(!code){ $("codeWrap").hidden=false; $("costErr").textContent="Bitte den Familiencode eingeben."; form.elements.code.focus(); return; }
+  $("costErr").textContent=""; busy(true);
+  try { await rpc(fn,{p_code:code,...body}); ls.set("cr-code",code); dlg.close(); toast(msg); await loadCosts(); }
+  catch(e){ fail(e); }
+  busy(false);
+}
+form.addEventListener("submit", e=>{
+  e.preventDefault(); const f=form.elements, a=parseAmount(f.amount.value);
+  if(!(a>0) || a>99999999){ $("costErr").textContent="Bitte einen gültigen Betrag eingeben."; f.amount.focus(); return; }
+  if(!f.title.value.trim()||!f.added_by.value.trim()){ $("costErr").textContent="Bitte Bezeichnung und Namen ausfüllen."; return; }
+  if(!editId) ls.set("cr-name",f.added_by.value.trim());
+  send("trip_cost_save",{p_id:editId,p_title:f.title.value,p_amount:a,p_currency:f.currency.value,p_paid_by:f.paid_by.value,p_spent_on:f.spent_on.value,p_note:f.note.value,p_added_by:f.added_by.value}, editId?"Geändert":"Eingetragen");
+});
+$("costDel").addEventListener("click", ()=>{
+  if(!delArm){ $("costDel").textContent="Sicher? Nochmal tippen"; delArm=setTimeout(disarm,3500); return; }
+  disarm(); send("trip_cost_delete",{p_id:editId},"Gelöscht");
+});
+$("costClose").addEventListener("click", ()=>dlg.close());
+dlg.addEventListener("click", e=>{ if(e.target===dlg) dlg.close(); });
+document.querySelectorAll("[data-add-cost]").forEach(b=>b.addEventListener("click",()=>openCost(null)));
+$("costRows").addEventListener("click", e=>{ const b=e.target.closest("[data-edit]"); if(b) openCost(COSTS.find(c=>c.id===b.dataset.edit)); });
+document.addEventListener("visibilitychange", ()=>{ if(!document.hidden && !dlg.open) loadCosts(); });
+loadCosts();
 if("IntersectionObserver" in window){
   const io = new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add("in"); io.unobserve(e.target);} }),{threshold:0,rootMargin:"0px 0px -8% 0px"});
   document.querySelectorAll(".fade").forEach(f=>io.observe(f));
